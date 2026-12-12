@@ -71,7 +71,7 @@ function App(){
    </div>
  }
  function getLink(){
-  const url=new URL(location.pathname,location.origin)
+  const url=import.meta.env.MODE==='desktop' ? new URL('https://1tuz.github.io/SlaveCalculator/') : new URL(location.pathname,location.origin)
   keys.forEach((key,i)=>url.searchParams.set(key,values[i]))
   url.searchParams.set('type',type)
   writeOptions(url.searchParams,options)

@@ -1,0 +1,68 @@
+name: Desktop installers
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: apple
+            asset: Dometrika-macos-arm64.dmg
+          - os: macos-15
+            target: intel
+            asset: Dometrika-macos-x64.dmg
+          - os: windows-latest
+            target: x64
+            asset: Dometrika-windows-x64.msi
+          - os: ubuntu-24.04
+            target: deb
+            asset: Dometrika-linux-x64.deb
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:desktop
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
+      - if: matrix.target == 'intel'
+        run: rustup target add x86_64-apple-darwin
+      - run: npm install --global pake-cli@3.15.7
+      - name: Package offline app
+        shell: bash
+        env:
+          ASSET: ${{ matrix.asset }}
+        run: |
+          rm -f dist/install.sh
+          pake --config pake.json --targets "${{ matrix.target }}" --json > result.json || { cat result.json; exit 1; }
+          cat result.json
+          node -e "const r=require('./result.json'), dest=process.env.ASSET; const file=r.outputs.find(o=>dest.endsWith('.'+o.format)); if(!r.ok||!file)process.exit(1); require('node:fs').copyFileSync(file.path,dest)"
+      - if: runner.os == 'macOS'
+        name: Check DMG identity and architecture
+        run: |
+          mkdir mount
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/mount" "${{ matrix.asset }}"
+          trap 'hdiutil detach "$PWD/mount"' EXIT
+          plist=mount/Dometrika.app/Contents/Info.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = io.github.1tuz.dometrika
+          exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
+          lipo "mount/Dometrika.app/Contents/MacOS/$exe" -verify_arch ${{ matrix.target == 'intel' && 'x86_64' || 'arm64' }}
+      - if: runner.os == 'Linux'
+        run: dpkg-deb --info Dometrika-linux-x64.deb
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+          if-no-files-found: error

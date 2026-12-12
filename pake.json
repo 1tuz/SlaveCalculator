@@ -1,0 +1,12 @@
+{
+  "url": "./dist",
+  "name": "Dometrika",
+  "title": "Дометрика",
+  "identifier": "io.github.1tuz.dometrika",
+  "icon": "./public/logo.svg",
+  "width": 1280,
+  "height": 820,
+  "minWidth": 360,
+  "minHeight": 480,
+  "appVersion": "1.0.0"
+}

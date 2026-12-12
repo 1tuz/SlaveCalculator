@@ -12,6 +12,33 @@
 
 Расчёт выполняется в браузере в рублях. Месячная ставка равна годовой, делённой на 12. Суммы в графике округляются до копеек, последний платёж закрывает остаток. Досрочные взносы списываются после планового платежа, в пределах остатка долга. При уменьшении платежа график пересчитывается со следующего месяца, при сокращении срока сохраняется размер аннуитета или плановой доли основного долга. Страховка, комиссии и особенности календаря банка не учитываются.
 
+## Приложение для компьютера
+
+[Скачать последнюю версию](https://github.com/1tuz/SlaveCalculator/releases/latest) · [Контрольные суммы SHA-256](https://github.com/1tuz/SlaveCalculator/releases/latest/download/SHA256SUMS)
+
+Настольная «Дометрика» работает без интернета. В приложение встроена локальная сборка калькулятора через [Pake](https://github.com/tw93/Pake). Кнопка «Поделиться» создаёт ссылку на веб-версию с параметрами расчёта.
+
+### Установка и обновление на macOS
+
+Закройте приложение, если оно уже запущено. Выполните в Терминале
+
+```bash
+curl -fsSL https://1tuz.github.io/SlaveCalculator/install.sh | /bin/bash
+```
+
+[Скрипт установки](public/install.sh) определяет процессор, сверяет SHA-256 образа с файлом из релиза, проверяет идентификатор приложения и копирует его в `~/Applications/Dometrika.app`. Права администратора не нужны. Для запуска выполните `open "$HOME/Applications/Dometrika.app"`.
+
+### Установка вручную
+
+| Платформа | Файл | Как установить |
+| --- | --- | --- |
+| macOS · Apple Silicon | [DMG arm64](https://github.com/1tuz/SlaveCalculator/releases/latest/download/Dometrika-macos-arm64.dmg) | Откройте образ и перенесите приложение в «Программы» |
+| macOS · Intel | [DMG x64](https://github.com/1tuz/SlaveCalculator/releases/latest/download/Dometrika-macos-x64.dmg) | Откройте образ и перенесите приложение в «Программы» |
+| Windows x64 | [MSI](https://github.com/1tuz/SlaveCalculator/releases/latest/download/Dometrika-windows-x64.msi) | Запустите установщик |
+| Ubuntu 24.04 x64 | [DEB](https://github.com/1tuz/SlaveCalculator/releases/latest/download/Dometrika-linux-x64.deb) | В папке загрузки выполните `sudo apt install ./Dometrika-linux-x64.deb` |
+
+У сборок нет коммерческой подписи разработчика и нотариализации Apple. Система может предупредить об этом при первом запуске. Для проверки файла на Mac выполните `shasum -a 256 имя-файла.dmg` и сравните результат с SHA256SUMS.
+
 ## Локальный запуск
 
 Для запуска нужны Node.js 24 и npm.
@@ -28,5 +55,16 @@ npm run dev
 - После пуша в `main` [GitHub Actions](https://github.com/1tuz/SlaveCalculator/actions/workflows/pages.yml) запускает проверки и публикует сборку на GitHub Pages.
 
 Приложение написано на React и TypeScript с использованием Vite.
+
+## Сборка приложения
+
+Для локальной упаковки нужны Rust, системные зависимости Pake и Pake CLI 3.15.7. Из корня репозитория после `npm ci` выполните
+
+```sh
+npm run build:desktop
+pake --config pake.json --json
+```
+
+[Desktop installers](.github/workflows/desktop.yml) собирает четыре установщика по ручному запуску в GitHub Actions. Параметры окна, иконка и идентификатор приложения заданы в [pake.json](pake.json).
 
 [Лицензия MIT](LICENSE)
