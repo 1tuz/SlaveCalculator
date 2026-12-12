@@ -241,3 +241,20 @@ h1{font-size:clamp(24px,6.6vw,32px);margin:8px 0 20px}h2{font-size:19px}.reset{f
 .early p[role=alert]{color:var(--error)}
 .contribution select{font-size:14px;font-weight:650}
 @media(max-width:540px){.contribution select{font-size:12px}}
+.paymentChoice{display:flex;align-items:center;flex:1;min-width:0;border-radius:28px}
+.paymentChoice:has([aria-pressed=true]){background:var(--soft)}
+.paymentChoice .explain{flex:0 0 36px;color:var(--action);min-height:36px}
+.paymentChoice .explain:hover{background:var(--track)}
+.hint:popover-open{position:fixed;inset:0;margin:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:22px;width:min(350px,92vw);box-shadow:0 8px 40px #19112f33}
+.hint::backdrop{background:#17112c55}
+.hint p{margin:12px 0;font-size:15px}
+.hint button{width:100%;background:var(--primary);color:white}
+@media(max-width:370px){.paymentChoice{width:100%}}
+
+.paymentChoice:first-child{flex:.8}
+.paymentChoice>button:first-child{gap:3px}
+.paymentChoice .hint button{color:white}
+@media(max-width:480px),(min-width:861px) and (max-width:970px){
+ .switch:has(.paymentChoice){flex-direction:column;border-radius:22px}
+ .paymentChoice{width:100%}
+}

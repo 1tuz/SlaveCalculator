@@ -94,7 +94,15 @@ function App(){
  {field(3,'Процентная ставка','%')}
  <div><h3>Тип платежей</h3>
  <div className="switch" role="group" aria-label="Тип платежей">
- {(['annuity','differentiated'] as const).map((t,i)=><button key={t} aria-pressed={t===type} onClick={()=>choose(t)}>{t===type&&<Check size={18}/>}{i?'Дифференцированные':'Аннуитетные'}</button>)}
+ {(['annuity','differentiated'] as const).map((t,i)=><div className="paymentChoice" key={t}>
+   <button aria-pressed={t===type} onClick={()=>choose(t)}>{t===type&&<Check size={18}/>}{i?'Дифференцированные':'Аннуитетные'}</button>
+   <button className="explain" aria-label={i?'О дифференцированных платежах':'Об аннуитетных платежах'} popoverTarget={t}><Info size={17}/></button>
+   <div className="hint" id={t} popover="auto">
+     <strong>{i?'Дифференцированные платежи':'Аннуитетные платежи'}</strong>
+     <p>{i?'Основной долг погашается равными частями. Проценты начисляются на остаток, поэтому платёж постепенно уменьшается.':'Каждый месяц вы платите одну и ту же сумму. Сначала больше денег уходит на проценты, затем — на погашение долга.'}</p>
+     <button popoverTarget={t} popoverTargetAction="hide">Понятно</button>
+   </div>
+ </div>)}
  </div></div>
  <Prepayments options={options} change={changeOptions} months={months} payment={payment}/>
  </section>
