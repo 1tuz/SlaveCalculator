@@ -17,6 +17,36 @@ const initial = keys.map((k,i)=>{
  return v && (i===3?/^\d{1,3}(\.\d{1,2})?$/:/^\d{1,10}$/).test(v)?v:defaults[i]
 })
 const yearsLabel=(n:number)=>n===1||n===21?'год':n%10>=2&&n%10<=4&&!(n>=12&&n<=14)?'года':'лет'
+// Keep native range keyboard and accessibility support. On touch screens,
+// hit-test a separate surface: native ranges seek as soon as a finger lands.
+function TapTrack({onTap}: {onTap: (fraction: number) => void}) {
+ const start = useRef<{id:number; x:number; y:number; time:number} | null>(null)
+ function cancel(){ start.current = null }
+ function track(e: React.PointerEvent) {
+   const s = start.current
+   if (s && (s.id !== e.pointerId || Math.hypot(e.clientX-s.x, e.clientY-s.y) > 8)) cancel()
+ }
+ return <span aria-hidden="true" className="tapTrack"
+   onPointerDown={e=>{
+     if (!e.isPrimary || e.button !== 0) return cancel()
+     e.currentTarget.setPointerCapture(e.pointerId)
+     start.current = {id:e.pointerId, x:e.clientX, y:e.clientY, time:e.timeStamp}
+   }}
+   onPointerMove={track}
+   onPointerCancel={cancel}
+   onLostPointerCapture={cancel}
+   onContextMenu={e=>{e.preventDefault(); cancel()}}
+   onPointerUp={e=>{
+     track(e)
+     const s = start.current
+     cancel()
+     if (!s || e.timeStamp-s.time > 350) return
+     const {left,width} = e.currentTarget.getBoundingClientRect()
+     const thumb = 19
+     onTap(Math.max(0, Math.min(1, (s.x-left-thumb/2)/(width-thumb))))
+   }}/>
+}
+
 function App(){
  const [values,set]=useState(initial)
  const [type,choose]=useState<PaymentType>(query.get('type')==='differentiated'?'differentiated':'annuity')
@@ -47,6 +77,10 @@ function App(){
    const [min,max,step]=limits[i]
    const n=Number(values[i])
    const val=Math.min(max,Math.max(min,n||0))
+   function seek(x:number) {
+     const snapped = Math.max(min, Math.min(max, +(Math.round(x/step)*step).toFixed(2)))
+     update(i,String(x===max ? max : snapped))
+   }
    const percent=100*(val-min)/(max-min||1)
    return <div className="field">
     <div className={'box'+(errors[i]?' invalid':'')}>
@@ -67,7 +101,8 @@ function App(){
      <input className="range" type="range" aria-label={label+' — ползунок'} aria-valuetext={fmt.format(val)+' '+unit} min={min} max={max} step={i===3?0.01:1} value={val}
       style={{backgroundImage:'linear-gradient(to right,var(--accent) '+percent+'%,var(--track) '+percent+'%)'}}
       onKeyDown={e=>{if(['ArrowLeft','ArrowDown','ArrowUp','ArrowRight'].includes(e.key)){e.preventDefault();update(i,String(+Math.max(min,Math.min(max,val+(['ArrowLeft','ArrowDown'].includes(e.key)?-step:step))).toFixed(2)))}}}
-      onChange={e=>{const x=+e.target.value;update(i,String(x===max?max:Math.min(max,+(Math.round(x/step)*step).toFixed(2))))}}/>
+      onChange={e=>seek(+e.target.value)}/>
+     <TapTrack onTap={fraction=>seek(min+fraction*(max-min))}/>
     </div>
     {errors[i]&&<small role="alert" id={'err'+i}>{errors[i]}</small>}
    </div>

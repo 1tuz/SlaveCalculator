@@ -262,3 +262,14 @@ h1{font-size:clamp(24px,6.6vw,32px);margin:8px 0 20px}h2{font-size:19px}.reset{f
 .github:hover{background:var(--soft)}
 .github::before{content:"";width:21px;height:21px;background:currentColor;mask:url(/github.svg) center/contain no-repeat}
 @media(max-width:370px){.app>header{gap:4px}.brand{font-size:17px;gap:4px}.brand img{width:24px}}
+.tapTrack{display:none}
+@media (pointer:coarse) {
+  .form{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .form input[type=text],.form input:not([type]),.form select{
+    user-select:text;-webkit-user-select:text;-webkit-touch-callout:default
+  }
+  .tapTrack{
+    display:block;position:absolute;inset:auto 4% -21px;height:44px;
+    touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent
+  }
+}
