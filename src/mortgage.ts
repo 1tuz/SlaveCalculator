@@ -18,6 +18,10 @@ export function calculate(principal: number, rate: number, months: number, type:
 
   const principalCents = Math.round(principal * 100);
   const monthlyRate = rate / 1200;
+  // Rates entered in the UI have at most two decimal places. Keep half-kopeck
+  // ties exact by applying basis points before dividing by 12 * 10,000.
+  const basisPoints = Math.round(rate * 100);
+  const exactRate = basisPoints / 100 === rate && Number.isSafeInteger(basisPoints);
   for (const item of [plan?.once, plan?.monthly]) {
     if (item && (!Number.isInteger(item.month) || item.month < 1 || item.month > months ||
         item.amount <= 0 || !Number.isSafeInteger(Math.round(item.amount * 100)))) {
@@ -35,7 +39,9 @@ export function calculate(principal: number, rate: number, months: number, type:
   let interestTotal = 0;
   const rows: PaymentRow[] = [];
   for (let month = 1; month <= months && balance > 0; month++) {
-    const interest = Math.round(balance * monthlyRate);
+    const interest = exactRate
+      ? Number((BigInt(balance) * BigInt(basisPoints) + 60000n) / 120000n)
+      : Math.round(balance * monthlyRate);
     const scheduled = month === months ? balance : type === 'annuity'
       ? Math.min(balance, Math.max(0, regular - interest))
       : Math.min(balance, regular);

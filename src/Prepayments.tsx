@@ -131,6 +131,8 @@ export function Savings({base, result, plan}: {base: Summary; result: Summary; p
     <div>Срок кредита <b>{saved ? base.rows.length + ' → ' : ''}{end} мес.</b></div>
     {first && <div>Внесено досрочно <b>{money(result.rows.reduce((sum,row) => sum + row.extra, 0))}</b></div>}
     {next && <div>Плановый платёж за {next.month}-й мес. <b>{money(next.payment - next.extra)}</b></div>}
+    {first && plan.monthly?.includesScheduled && plan.monthly.month === 1 &&
+      <p className="budgetNote">При фиксированной выплате в месяц переплата не зависит от срока.</p>}
     {!first && <p>Досрочных взносов в графике нет.</p>}
     {first && plan.once && plan.once.month > end && <p>Разовый взнос не потребуется. Кредит закроется раньше.</p>}
   </section>

@@ -120,3 +120,16 @@ test('a budget follows changing scheduled payments and a one-off is additional',
   assert.equal(r.rows[2].payment,20000);
   assert.equal(r.rows.at(-1).balance,0);
 });
+
+test('half kopecks round up even when the binary rate is slightly low', () => {
+  assert.equal(calculate(5000020,14.7,180,'annuity').rows[0].interest,61250.25);
+});
+
+test('same total monthly budget from month one gives identical interest across terms', () => {
+  const monthly = {month:1,amount:150000,includesScheduled:true};
+  for (const years of [5,10,15,20,30]) {
+    const r = calculate(5000000,12.3,years*12,'annuity',{strategy:'term',monthly});
+    assert.equal(r.rows.length,41);
+    assert.equal(r.interest,1149020.40);
+  }
+});
