@@ -1,0 +1,64 @@
+.schedule-dialog {
+  box-sizing: border-box;
+  width: min(940px, calc(100% - 32px));
+  max-width: none;
+  max-height: min(820px, calc(100% - 32px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.25);
+  overflow: hidden;
+}
+.schedule-dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+.schedule-shell { display: flex; flex-direction: column; max-height: min(820px, calc(100dvh - 32px)); }
+.schedule-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 28px 30px 22px; }
+.schedule-eyebrow { margin: 0 0 8px; color: var(--primary); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.schedule-header h2 { margin: 0; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.15; letter-spacing: -0.035em; }
+.schedule-header #schedule-description { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
+.schedule-close, .schedule-export { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border: 0; font: inherit; cursor: pointer; }
+.schedule-close { width: 44px; height: 44px; border-radius: 50%; color: var(--ink); background: var(--soft); }
+.schedule-close:hover { background: var(--line); }
+.schedule-content { min-height: 0; overflow: auto; padding: 0 30px; }
+.schedule-table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 18px; }
+.schedule-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.schedule-table th, .schedule-table td { padding: 15px 18px; text-align: right; }
+.schedule-table thead th { color: var(--muted); background: var(--soft); font-size: 0.75rem; font-weight: 600; }
+.schedule-table th:first-child { text-align: left; }
+.schedule-table tbody th { font-weight: 700; }
+.schedule-table tbody tr + tr { border-top: 1px solid var(--line); }
+.schedule-table tbody tr:hover { background: var(--soft); }
+.schedule-empty { margin: 0; padding: 44px 20px; border-radius: 18px; background: var(--soft); color: var(--muted); text-align: center; }
+.schedule-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 30px 28px; color: var(--muted); font-size: 0.875rem; }
+.schedule-export { min-height: 48px; gap: 8px; padding: 0 20px; border-radius: 24px; color: #fff; background: var(--primary); font-weight: 700; }
+.schedule-export:hover:not(:disabled) { filter: brightness(0.9); }
+.schedule-export:disabled { opacity: 0.5; cursor: not-allowed; }
+.schedule-close:focus-visible, .schedule-export:focus-visible, .schedule-table-wrap:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .schedule-dialog { width: calc(100% - 16px); max-height: calc(100% - 16px); border-radius: 24px; }
+  .schedule-shell { max-height: calc(100dvh - 16px); }
+  .schedule-header { padding: 22px 20px 18px; }
+  .schedule-content { padding: 0 20px; }
+  .schedule-table th, .schedule-table td { padding: 13px 15px; }
+  .schedule-footer { align-items: stretch; flex-direction: column; padding: 18px 20px 22px; }
+  .schedule-export { width: 100%; }
+}
+.schedule-eyebrow {color:var(--action)}
+.schedule-content {display:flex;flex-direction:column;overflow:hidden}
+.schedule-table thead th {position:sticky;top:0}
+@media (max-width: 760px) {
+  .schedule-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .schedule-table tbody,.schedule-table tr {display:block}
+  .schedule-table tbody th {display:block;padding:8px 14px;background:var(--soft)}
+  .schedule-table tbody th::before {content:'Месяц '}
+  .schedule-table td {display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:5px 14px;font-size:13px;font-weight:650}
+  .schedule-table td::before {content:attr(data-label);color:var(--muted);font-weight:500}
+  .schedule-table td:last-child {padding-bottom:10px}
+}
+@media(max-height:500px){
+ .schedule-eyebrow,.schedule-header #schedule-description,.schedule-footer span{display:none}
+ .schedule-header,.schedule-footer{padding:6px 16px}
+ .schedule-header h2{font-size:20px}
+}
