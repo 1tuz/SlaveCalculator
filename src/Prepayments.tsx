@@ -5,16 +5,18 @@ const kinds = ['once', 'monthly'] as const
 const labels = {once: 'Разово', monthly: 'Ежемесячно'}
 type Kind = typeof kinds[number]
 type Entry = {enabled: boolean; amount: string; month: string}
-type Options = Record<Kind, Entry> & {strategy: Prepayment['strategy']}
+type Options = Record<Kind, Entry> & {budget: boolean; strategy: Prepayment['strategy']}
 
 export function readOptions(params = new URLSearchParams()): Options {
   function entry(key: Kind) {
     const amount = params.get(key) || ''
     const month = params.get(key + 'Month') || '1'
     const enabled = /^\d{1,9}$/.test(amount) && /^\d{1,3}$/.test(month)
-    return {enabled, amount: enabled ? amount : key === 'once' ? '100000' : '10000', month: enabled ? month : '1'}
+    return {enabled, amount: enabled ? amount : key === 'once' ? '100000' : '150000', month: enabled ? month : '1'}
   }
   return {
+    // Links from the original release stored the extra amount alone.
+    budget: !params.has('monthly') || params.get('monthlyMode') === 'total',
     strategy: params.get('reduce') === 'payment' ? 'payment' : 'term',
     once: entry('once'), monthly: entry('monthly')
   }
@@ -24,6 +26,7 @@ export function writeOptions(params: URLSearchParams, options: Options) {
   for (const key of kinds) {
     const entry = options[key]
     if (!entry.enabled) continue
+    if (key === 'monthly') params.set('monthlyMode', options.budget ? 'total' : 'extra')
     params.set('reduce', options.strategy)
     params.set(key, entry.amount)
     params.set(key + 'Month', entry.month)
@@ -44,16 +47,19 @@ export function getPlan(options: Options, months: number) {
     if (issue(item, months)) return null
     plan[key] = {amount: +item.amount, month: +item.month}
   }
+  if (plan.monthly) plan.monthly.includesScheduled = options.budget
   return plan
 }
 
-export function Prepayments({options, change, months}: {
-  options: Options; change: (value: Options) => void; months: number
+export function Prepayments({options, change, months, payment}: {
+  payment?: PaymentRow; options: Options; change: (value: Options) => void; months: number
 }) {
   function update(key: Kind, patch: Partial<Entry>) {
     change({...options, [key]: {...options[key], ...patch}})
   }
   const enabled = kinds.filter(k => options[k].enabled)
+  const scheduled = payment ? Math.round((payment.payment - payment.extra)*100)/100 : 0
+  const insufficient = options.budget && +options.monthly.amount < scheduled
   return <section className="early">
     <h3>Досрочное погашение</h3>
     <div className="choices" role="group" aria-label="Досрочное погашение">
@@ -67,13 +73,19 @@ export function Prepayments({options, change, months}: {
       const error = issue(item, months)
       return <div key={key}>
         <div className="extraFields">
-          <label>{key === 'once' ? 'Разовый взнос, ₽' : 'В месяц, ₽'}
-            <input inputMode="numeric" value={item.amount} placeholder="Сумма"
+          <div className="contribution">
+            {key === 'once' ? <label htmlFor={key}>Разовый взнос, ₽</label> :
+              <select aria-label="Как учитывать сумму в месяц" value={options.budget ? 'total' : 'extra'}
+                onChange={e => change({...options, budget: e.target.value === 'total'})}>
+                <option value="total">Всего в месяц, ₽</option>
+                <option value="extra">Сверх платежа, ₽</option>
+              </select>}
+            <input id={key} aria-label={key === 'once' ? 'Разовый взнос, ₽' : options.budget ? 'Всего в месяц, ₽' : 'Сверх платежа, ₽'} inputMode="numeric" value={item.amount} placeholder="Сумма"
               onChange={e => {
                 const amount = e.target.value.replace(/\s/g, '')
                 if (/^\d{0,9}$/.test(amount)) update(key, {amount})
               }}/>
-          </label>
+          </div>
           <label>{key === 'once' ? 'Месяц взноса' : 'С месяца'}
             <input inputMode="numeric" value={item.month} placeholder="1"
               onChange={e => {
@@ -94,7 +106,11 @@ export function Prepayments({options, change, months}: {
             {strategy === 'term' ? 'Срок' : 'Платёж'}
           </button>)}
       </div>
-      <p>Можно сочетать оба взноса. Доплаты идут после планового платежа.</p>
+      {payment && insufficient
+        ? <p role="alert">Сумма меньше планового платежа за {payment.month}-й месяц ({money(scheduled)}). Увеличьте её.</p>
+        : payment
+          ? <p>{payment.month}-й мес. · Плановый {money(scheduled)} + досрочно {money(payment.extra)} = {money(payment.payment)}</p>
+          : <p>Разовый взнос прибавляется к платежу за выбранный месяц.</p>}
     </>}
   </section>
 }
@@ -115,7 +131,7 @@ export function Savings({base, result, plan}: {base: Summary; result: Summary; p
     <div>Срок кредита <b>{saved ? base.rows.length + ' → ' : ''}{end} мес.</b></div>
     {first && <div>Внесено досрочно <b>{money(result.rows.reduce((sum,row) => sum + row.extra, 0))}</b></div>}
     {next && <div>Плановый платёж за {next.month}-й мес. <b>{money(next.payment - next.extra)}</b></div>}
-    {!first && <p>К моменту доплаты основной долг уже погашен.</p>}
+    {!first && <p>Досрочных взносов в графике нет.</p>}
     {first && plan.once && plan.once.month > end && <p>Разовый взнос не потребуется. Кредит закроется раньше.</p>}
   </section>
 }

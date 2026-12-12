@@ -97,3 +97,26 @@ test('one-off annuity recast keeps the term and lowers the next payment', () => 
   assert.ok(r.interest < base.interest);
   assert.throws(()=>calculate(6000000,12,240,'annuity',{strategy:'term',once:{month:241,amount:1}}));
 });
+
+test('150,000 monthly total includes the annuity and settles in month 41', () => {
+  const monthly = {month:1,amount:150000,includesScheduled:true};
+  for (const strategy of ['term','payment']) {
+    const result = calculate(5000000,12.3,180,'annuity',{strategy,monthly});
+    check(result,5000000,41);
+    assert.equal(result.rows[0].extra,89023.20);
+    assert.equal(result.rows[0].balance,4901250);
+    assert.equal(result.interest,1149020.40);
+    assert.equal(result.lastPayment,149020.40);
+    assert.ok(result.rows.slice(0,-1).every(row=>row.payment===150000));
+  }
+});
+
+test('a budget follows changing scheduled payments and a one-off is additional', () => {
+  const monthly = {month:2,amount:20000,includesScheduled:true};
+  const once = {month:2,amount:5000};
+  const r = calculate(120000,12,12,'differentiated',{strategy:'term',monthly,once});
+  assert.equal(r.rows[0].payment,11200);
+  assert.equal(r.rows[1].payment,25000);
+  assert.equal(r.rows[2].payment,20000);
+  assert.equal(r.rows.at(-1).balance,0);
+});

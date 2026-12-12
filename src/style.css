@@ -92,7 +92,7 @@ h1{font-size:clamp(24px,6.6vw,32px);margin:8px 0 20px}h2{font-size:19px}.reset{f
 .choices button{border:1px solid var(--line);font-size:14px}
 .choices [aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--action)}
 .extraFields{margin:16px 0;grid-template-columns:1.3fr 1fr}
-.extraFields label{background:var(--field);border-radius:16px;padding:12px 15px;min-width:0}
+.extraFields > :is(label,.contribution){background:var(--field);border-radius:16px;padding:12px 15px;min-width:0}
 .extraFields input{display:block;width:100%;margin-top:4px;font-size:19px;color:var(--ink);font-weight:750}
 .early small{margin:-6px 0 14px}
 .early p,.savings p{font-size:13px;color:var(--muted);margin:12px 0 0}
@@ -103,7 +103,7 @@ h1{font-size:clamp(24px,6.6vw,32px);margin:8px 0 20px}h2{font-size:19px}.reset{f
 @media(max-width:540px){
  .choices,.extraFields{gap:6px}
  .choices button{font-size:12px;gap:3px}
- .extraFields label{font-size:12px;padding:10px}
+ .extraFields > :is(label,.contribution){font-size:12px;padding:10px}
  .extraFields input{font-size:16px}
  .savings div,.savings b{font-size:13px}
 }
@@ -145,7 +145,7 @@ h1{font-size:clamp(24px,6.6vw,32px);margin:8px 0 20px}h2{font-size:19px}.reset{f
   .early>:is(.choices,div:has(.extraFields),h3:first-child,p) {grid-column:1/-1}
   .early:has(.extraFields) :is(h3,p,.extraFields) {margin:0}
   .early small {margin:6px 0 0}
-  .extraFields label {padding:8px 14px}
+  .extraFields > :is(label,.contribution) {padding:8px 14px}
   .extraFields input {margin-top:0}
   .form:has(.extraFields) .field {grid-column:auto}
   .form:has(.extraFields) .entry {gap:6px;font-size:20px}
@@ -187,7 +187,7 @@ h1{font-size:clamp(24px,6.6vw,32px);margin:8px 0 20px}h2{font-size:19px}.reset{f
   .early {padding-top:10px}
   .switch {padding:3px}
   .switch button,.choices button {min-height:40px}
-  .extraFields label {padding:6px 12px}
+  .extraFields > :is(label,.contribution) {padding:6px 12px}
   .extraFields input {font-size:17px}
   .savings {gap:4px;padding-block:14px}
   .savings strong {font-size:25px}
@@ -237,3 +237,7 @@ h1{font-size:clamp(24px,6.6vw,32px);margin:8px 0 20px}h2{font-size:19px}.reset{f
 @media (min-width:861px) and (max-width:920px) {
   .form:has(.extraFields) .entry .badge {display:none}
 }
+.contribution select{display:block;max-width:100%;font:inherit;color:var(--action);background:var(--field);border:0;padding:0;cursor:pointer}
+.early p[role=alert]{color:var(--error)}
+.contribution select{font-size:14px;font-weight:650}
+@media(max-width:540px){.contribution select{font-size:12px}}

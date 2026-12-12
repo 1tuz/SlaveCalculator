@@ -39,7 +39,9 @@ function App(){
  const months=errors[2]?360:years*12
  const plan=getPlan(options,months)
  const base=errors.some(Boolean)?null:calculate(debt,rate,months,type)
- const result=base&&plan?(active?calculate(debt,rate,months,type,plan):base):null
+ const projected=base&&plan?(active?calculate(debt,rate,months,type,plan):base):null
+ const payment=plan?.monthly ? projected?.rows[plan.monthly.month-1] : undefined
+ const result=payment&&plan?.monthly?.includesScheduled&&Math.round((payment.payment-payment.extra)*100)>plan.monthly.amount*100?null:projected
  function update(i:number,v:string){set(values.map((old,j)=>j===i?v:old))}
  function field(i:number,label:string,unit:string){
    const [min,max,step]=limits[i]
@@ -94,7 +96,7 @@ function App(){
  <div className="switch" role="group" aria-label="Тип платежей">
  {(['annuity','differentiated'] as const).map((t,i)=><button key={t} aria-pressed={t===type} onClick={()=>choose(t)}>{t===type&&<Check size={18}/>}{i?'Дифференцированные':'Аннуитетные'}</button>)}
  </div></div>
- <Prepayments options={options} change={changeOptions} months={months}/>
+ <Prepayments options={options} change={changeOptions} months={months} payment={payment}/>
  </section>
  <div className="results">
  <section className={annuity?'hero':'hero diff'} aria-live="polite">

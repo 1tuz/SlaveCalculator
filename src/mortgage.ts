@@ -2,7 +2,7 @@ export type PaymentType = 'annuity' | 'differentiated';
 export type Prepayment = {
   strategy: 'term' | 'payment';
   once?: { month: number; amount: number };
-  monthly?: { month: number; amount: number };
+  monthly?: { month: number; amount: number; includesScheduled?: boolean };
 };
 export type PaymentRow = { extra: number; month: number; payment: number; principal: number; interest: number; balance: number };
 
@@ -41,7 +41,12 @@ export function calculate(principal: number, rate: number, months: number, type:
       : Math.min(balance, regular);
     // Extra contributions are applied after the scheduled payment on its due date.
     const once = plan?.once?.month === month ? Math.round(plan.once.amount * 100) : 0;
-    const monthly = plan?.monthly && month >= plan.monthly.month ? Math.round(plan.monthly.amount * 100) : 0;
+    // A total budget includes the current contractual instalment. A one-off
+    // contribution is independent, on top of that budget.
+    const recurring = plan?.monthly;
+    const monthly = recurring && month >= recurring.month
+      ? Math.max(0, Math.round(recurring.amount * 100) - (recurring.includesScheduled ? scheduled + interest : 0))
+      : 0;
     const extra = Math.min(balance - scheduled, once + monthly);
     const amount = scheduled + extra;
     const payment = amount + interest;
