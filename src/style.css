@@ -234,3 +234,6 @@ h1{font-size:clamp(24px,6.6vw,32px);margin:8px 0 20px}h2{font-size:19px}.reset{f
 @media (min-width:861px) and (max-height:750px) {
   main>footer {padding:5px 0}
 }
+@media (min-width:861px) and (max-width:920px) {
+  .form:has(.extraFields) .entry .badge {display:none}
+}
