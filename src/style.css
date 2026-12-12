@@ -258,3 +258,7 @@ h1{font-size:clamp(24px,6.6vw,32px);margin:8px 0 20px}h2{font-size:19px}.reset{f
  .switch:has(.paymentChoice){flex-direction:column;border-radius:22px}
  .paymentChoice{width:100%}
 }
+.github{display:grid;place-items:center;flex:none;border-radius:50%}
+.github:hover{background:var(--soft)}
+.github::before{content:"";width:21px;height:21px;background:currentColor;mask:url(/github.svg) center/contain no-repeat}
+@media(max-width:370px){.app>header{gap:4px}.brand{font-size:17px;gap:4px}.brand img{width:24px}}
