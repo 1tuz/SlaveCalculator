@@ -62,3 +62,4 @@
  .schedule-header,.schedule-footer{padding:6px 16px}
  .schedule-header h2{font-size:20px}
 }
+.schedule-table:has(th:nth-child(6)) :is(th,td){padding-inline:10px}

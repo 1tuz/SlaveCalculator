@@ -1,9 +1,14 @@
 export type PaymentType = 'annuity' | 'differentiated';
-export type PaymentRow = { month: number; payment: number; principal: number; interest: number; balance: number };
+export type Prepayment = {
+  strategy: 'term' | 'payment';
+  once?: { month: number; amount: number };
+  monthly?: { month: number; amount: number };
+};
+export type PaymentRow = { extra: number; month: number; payment: number; principal: number; interest: number; balance: number };
 
 /** Monthly interest is calculated on the opening balance, rounded to kopecks.
  * The last payment settles the remaining balance and rounding differences. */
-export function calculate(principal: number, rate: number, months: number, type: PaymentType): {
+export function calculate(principal: number, rate: number, months: number, type: PaymentType, plan?: Prepayment): {
   payment: number; lastPayment: number; total: number; interest: number; rows: PaymentRow[];
 } {
   if (!Number.isFinite(principal) || principal <= 0 || !Number.isSafeInteger(Math.round(principal * 100)) || Math.round(principal * 100) < 1) throw new RangeError('Invalid principal');
@@ -13,26 +18,41 @@ export function calculate(principal: number, rate: number, months: number, type:
 
   const principalCents = Math.round(principal * 100);
   const monthlyRate = rate / 1200;
-  const annuity = monthlyRate === 0
-    ? principalCents / months
-    : principalCents * monthlyRate / -Math.expm1(-months * Math.log1p(monthlyRate));
-  const fixedPayment = Math.round(annuity);
-  const fixedPrincipal = Math.round(principalCents / months);
+  for (const item of [plan?.once, plan?.monthly]) {
+    if (item && (!Number.isInteger(item.month) || item.month < 1 || item.month > months ||
+        item.amount <= 0 || !Number.isSafeInteger(Math.round(item.amount * 100)))) {
+      throw new RangeError('Invalid prepayment');
+    }
+  }
+  function installment(cents: number, remaining: number) {
+    return Math.round(type === 'differentiated' || monthlyRate === 0
+      ? cents / remaining
+      : cents * monthlyRate / -Math.expm1(-remaining * Math.log1p(monthlyRate)));
+  }
+  let regular = installment(principalCents, months);
   let balance = principalCents;
   let total = 0;
   let interestTotal = 0;
   const rows: PaymentRow[] = [];
-  for (let month = 1; month <= months; month++) {
+  for (let month = 1; month <= months && balance > 0; month++) {
     const interest = Math.round(balance * monthlyRate);
-    const amount = month === months ? balance : type === 'annuity'
-      ? Math.min(balance, Math.max(0, fixedPayment - interest))
-      : Math.min(balance, fixedPrincipal);
+    const scheduled = month === months ? balance : type === 'annuity'
+      ? Math.min(balance, Math.max(0, regular - interest))
+      : Math.min(balance, regular);
+    // Extra contributions are applied after the scheduled payment on its due date.
+    const once = plan?.once?.month === month ? Math.round(plan.once.amount * 100) : 0;
+    const monthly = plan?.monthly && month >= plan.monthly.month ? Math.round(plan.monthly.amount * 100) : 0;
+    const extra = Math.min(balance - scheduled, once + monthly);
+    const amount = scheduled + extra;
     const payment = amount + interest;
     total += payment;
     interestTotal += interest;
     if (![interest, amount, payment, total, interestTotal].every(Number.isSafeInteger)) throw new RangeError('Calculated amount exceeds safe precision');
     balance -= amount;
-    rows.push({ month, payment: payment / 100, principal: amount / 100, interest: interest / 100, balance: balance / 100 });
+    if (extra && balance && plan?.strategy === 'payment') {
+      regular = installment(balance, months - month);
+    }
+    rows.push({ month, extra: extra / 100, payment: payment / 100, principal: amount / 100, interest: interest / 100, balance: balance / 100 });
   }
   return { payment: rows[0].payment, lastPayment: rows[rows.length - 1].payment, total: total / 100, interest: interestTotal / 100, rows };
 }

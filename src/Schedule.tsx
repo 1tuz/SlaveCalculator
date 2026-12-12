@@ -3,6 +3,7 @@ import { Download, X } from 'lucide-react';
 import './schedule.css';
 
 type ScheduleRow = {
+  extra: number;
   month: number;
   payment: number;
   principal: number;
@@ -20,8 +21,8 @@ const money = new Intl.NumberFormat('ru-RU', {
 function exportCsv(rows: ScheduleRow[]) {
   const number = (value: number) => value.toFixed(2).replace('.', ',');
   const lines = [
-    ['Месяц', 'Платёж', 'Основной долг', 'Проценты', 'Остаток долга'].join(';'),
-    ...rows.map((row) => [row.month, number(row.payment), number(row.principal), number(row.interest), number(row.balance)].join(';')),
+    ['Месяц', 'Платёж', 'Основной долг', 'Из него досрочно', 'Проценты', 'Остаток долга'].join(';'),
+    ...rows.map((row) => [row.month, number(row.payment), number(row.principal), number(row.extra), number(row.interest), number(row.balance)].join(';')),
   ];
   const url = URL.createObjectURL(new Blob(['\uFEFF', lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
@@ -32,6 +33,7 @@ function exportCsv(rows: ScheduleRow[]) {
 }
 
 export default function Schedule({ rows, onClose }: { rows: Array<ScheduleRow>; onClose: () => void }) {
+  const hasExtra = rows.some(row => row.extra > 0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -66,13 +68,14 @@ export default function Schedule({ rows, onClose }: { rows: Array<ScheduleRow>; 
           {rows.length ? (
             <div className="schedule-table-wrap" tabIndex={0} role="region" aria-label="Таблица графика платежей">
               <table className="schedule-table">
-                <thead><tr><th scope="col">Месяц</th><th scope="col">Платёж</th><th scope="col">Основной долг</th><th scope="col">Проценты</th><th scope="col">Остаток долга</th></tr></thead>
+                <thead><tr><th scope="col">Месяц</th><th scope="col">Платёж</th><th scope="col">Основной долг</th>{hasExtra && <th scope="col">Из него досрочно</th>}<th scope="col">Проценты</th><th scope="col">Остаток долга</th></tr></thead>
                 <tbody>
                   {rows.map((row, index) => (
                     <tr key={`${row.month}-${index}`}>
                       <th scope="row">{row.month}</th>
                       <td data-label="Платёж">{money.format(row.payment)}</td>
                       <td data-label="Основной долг">{money.format(row.principal)}</td>
+                      {hasExtra && <td data-label="Из него досрочно">{money.format(row.extra)}</td>}
                       <td data-label="Проценты">{money.format(row.interest)}</td>
                       <td data-label="Остаток долга">{money.format(row.balance)}</td>
                     </tr>

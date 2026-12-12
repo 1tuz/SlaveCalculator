@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculate } from '../src/mortgage.ts';
 
+const cents = n => Math.round(n * 100);
 function check(result, principal, months) {
-  const cents = n => Math.round(n * 100);
   assert.equal(result.rows.length, months);
   assert.equal(result.rows.at(-1).balance, 0);
   assert.equal(result.payment, result.rows[0].payment);
@@ -42,4 +42,58 @@ test('invalid inputs are rejected', () => {
   for (const args of [[0, 1, 1, 'annuity'], [100, -1, 1, 'annuity'], [100, NaN, 1, 'annuity'], [100, 1, 1.5, 'annuity'], [100, 1, 1, 'other']]) {
     assert.throws(() => calculate(...args));
   }
+});
+
+test('one-off prepayment after month one saves interest on the remaining balance', () => {
+  const once = { month: 1, amount: 60000 };
+  const shorter = calculate(120000, 12, 12, 'differentiated', {strategy:'term', once});
+  const lower = calculate(120000, 12, 12, 'differentiated', {strategy:'payment', once});
+  assert.equal(shorter.rows.length, 6);
+  assert.equal(shorter.interest, 2700);
+  assert.equal(shorter.rows[0].payment, 71200);
+  assert.equal(shorter.rows[1].payment, 10500);
+  assert.equal(lower.rows.length, 12);
+  assert.equal(lower.rows[1].payment, 5045.45);
+  assert.equal(lower.rows[1].interest, 500);
+});
+
+test('both contributions can coincide, stop at payoff and never overcharge', () => {
+  for (const type of ['annuity','differentiated']) {
+    const result = calculate(120000, 0, 12, type, {
+      strategy:'term', once:{month:2,amount:25000}, monthly:{month:2,amount:30000}
+    });
+    assert.deepEqual(result.rows.map(row=>row.extra), [0,55000,30000,0]);
+    assert.equal(result.total, 120000);
+    assert.equal(result.lastPayment, 5000);
+    const full = calculate(120000, 12, 12, type, {strategy:'payment', monthly:{month:1,amount:999999}});
+    assert.equal(full.rows.length, 1);
+    assert.equal(full.total, 121200);
+  }
+});
+
+test('monthly payments reduce the next annuity or shorten the term', () => {
+  const monthly = {month:12, amount:10000};
+  const base = calculate(6000000,12,240,'annuity');
+  for (const strategy of ['term','payment']) {
+    const r = calculate(6000000,12,240,'annuity',{strategy,monthly});
+    assert.deepEqual(r.rows.slice(0,11),base.rows.slice(0,11));
+    assert.ok(r.interest < base.interest);
+    assert.ok(r.rows.length < 240);
+    assert.equal(r.rows.at(-1).balance,0);
+    assert.equal(cents(r.total)-cents(r.interest),600000000);
+    if(strategy==='term') assert.equal(cents(r.rows[12].payment),cents(base.payment)+1000000);
+    else assert.ok(r.rows[12].payment < base.payment+10000);
+  }
+});
+
+test('one-off annuity recast keeps the term and lowers the next payment', () => {
+  const base = calculate(6000000,12,240,'annuity');
+  const once = {month:12,amount:500000};
+  const r = calculate(6000000,12,240,'annuity',{strategy:'payment',once});
+  check(r,6000000,240);
+  assert.equal(cents(r.rows[11].payment),cents(base.payment)+50000000);
+  assert.ok(r.rows[12].payment < base.payment);
+  assert.equal(r.rows[12].payment,r.rows[13].payment);
+  assert.ok(r.interest < base.interest);
+  assert.throws(()=>calculate(6000000,12,240,'annuity',{strategy:'term',once:{month:241,amount:1}}));
 });

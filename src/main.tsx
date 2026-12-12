@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client'
 import {Moon,Sun,Share2,RotateCcw,CalendarDays,Check,Info,ChartPie,X} from 'lucide-react'
 import '@fontsource-variable/manrope'
 import {calculate, type PaymentType} from './mortgage'
+import {Prepayments, Savings, getPlan, readOptions, writeOptions} from './Prepayments'
 import Schedule from './Schedule'
 import './style.css'
 
@@ -33,7 +34,12 @@ function App(){
    return Number(v)<min||Number(v)>max?'От '+fmt.format(min)+' до '+fmt.format(max):''
  })
  const debt=price-down
- const result=errors.some(Boolean)?null:calculate(debt,rate,years*12,type)
+ const [options,changeOptions]=useState(()=>readOptions(query))
+ const active=options.once.enabled||options.monthly.enabled
+ const months=errors[2]?360:years*12
+ const plan=getPlan(options,months)
+ const base=errors.some(Boolean)?null:calculate(debt,rate,months,type)
+ const result=base&&plan?(active?calculate(debt,rate,months,type,plan):base):null
  function update(i:number,v:string){set(values.map((old,j)=>j===i?v:old))}
  function field(i:number,label:string,unit:string){
    const [min,max,step]=limits[i]
@@ -68,6 +74,7 @@ function App(){
   const url=new URL(location.pathname,location.origin)
   keys.forEach((key,i)=>url.searchParams.set(key,values[i]))
   url.searchParams.set('type',type)
+  writeOptions(url.searchParams,options)
   share(url.href);copy(false);dialog.current?.showModal()
  }
  const annuity=type==='annuity'
@@ -78,7 +85,7 @@ function App(){
  <main><h1>Ипотечный калькулятор</h1>
  <div className="grid">
  <section className="form panel">
- <div className="heading"><h2>Параметры кредита</h2><button className="reset" onClick={()=>{set(defaults);choose('annuity');history.replaceState(null,'',location.pathname)}}><RotateCcw size={17}/>Сбросить</button></div>
+ <div className="heading"><h2>Параметры кредита</h2><button className="reset" onClick={()=>{set(defaults);changeOptions(readOptions());choose('annuity');history.replaceState(null,'',location.pathname)}}><RotateCcw size={17}/>Сбросить</button></div>
  {field(0,'Стоимость недвижимости','₽')}
  {field(1,'Первоначальный взнос','₽')}
  {field(2,'Срок кредита',yearsLabel(years))}
@@ -87,13 +94,15 @@ function App(){
  <div className="switch" role="group" aria-label="Тип платежей">
  {(['annuity','differentiated'] as const).map((t,i)=><button key={t} aria-pressed={t===type} onClick={()=>choose(t)}>{t===type&&<Check size={18}/>}{i?'Дифференцированные':'Аннуитетные'}</button>)}
  </div></div>
+ <Prepayments options={options} change={changeOptions} months={months}/>
  </section>
  <div className="results">
  <section className={annuity?'hero':'hero diff'} aria-live="polite">
- <h2>{annuity?'Ежемесячный платёж':'Первый платёж'}</h2>
+ <h2>{active?'Платёж за первый месяц':annuity?'Ежемесячный платёж':'Первый платёж'}</h2>
  <strong className={result&&result.payment>=1000000?'huge':result&&result.payment>=100000?'large':''}>{result?rub(result.payment):'—'}</strong>
  {!annuity&&result&&<div>Последний — {rub(result.lastPayment)}</div>}
  </section>
+ {active&&result&&base&&plan&&<Savings base={base} result={result} plan={plan}/>}
  <section className="panel details">
  <h2>Структура выплат</h2>
  <div className="breakdown">
