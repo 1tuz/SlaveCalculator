@@ -86,3 +86,33 @@ export function suggestedRates(rate: number) {
   const offsets = rate < 1 ? [1, 2] : rate > maxRate - 1 ? [-2, -1] : [-1, 1];
   return offsets.map(delta => String(Math.round((rate + delta) * 100) / 100));
 }
+
+export type Offer = {price: string; down: string; rate: string};
+
+export function offerErrors({price, down, rate}: Offer) {
+  return {
+    price: !/^\d{1,10}$/.test(price) || +price < 100000 || +price > 50000000
+      ? 'Стоимость жилья должна быть от 100 000 до 50 000 000 ₽.' : '',
+    down: !/^\d{1,10}$/.test(down) || +down >= +price
+      ? 'Взнос должен быть от 0 ₽ и меньше стоимости жилья.' : '',
+    rate: validRate(rate) ? '' : `Введите ставку от 0 до ${maxRate} % с точностью до двух знаков после запятой.`
+  };
+}
+
+export function readOffers(query: URLSearchParams, base: Offer) {
+  const rates = query.getAll('compare');
+  if (rates.length !== 2) return null;
+  const offers = rates.map((rate, i) => ({
+    rate, price: query.get('price' + i) ?? base.price, down: query.get('down' + i) ?? base.down
+  }));
+  return offers.some(o => Object.values(offerErrors(o)).some(Boolean)) ? null : offers;
+}
+
+export function writeOffers(query: URLSearchParams, offers: Offer[]) {
+  if (offers.some(o => Object.values(offerErrors(o)).some(Boolean))) return;
+  offers.forEach(({price, down, rate}, i) => {
+    query.append('compare', String(+rate));
+    query.set('price' + i, price);
+    query.set('down' + i, down);
+  });
+}

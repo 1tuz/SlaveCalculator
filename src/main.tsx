@@ -2,7 +2,7 @@ import {useState, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Moon,Sun,Share2,RotateCcw,CalendarDays,Check,Info,ChartPie,X,ArrowLeftRight} from 'lucide-react'
 import '@fontsource-variable/manrope'
-import {calculate, checkBudget, maxRate, suggestedRates, validRate, type PaymentType} from './mortgage'
+import {calculate, checkBudget, maxRate, suggestedRates, readOffers, writeOffers, type PaymentType} from './mortgage'
 import RateComparison from './RateComparison'
 import {Prepayments, Savings, getPlan, readOptions, writeOptions} from './Prepayments'
 import Schedule from './Schedule'
@@ -13,7 +13,6 @@ const rub = (n:number)=>fmt.format(Math.round(n))+' ₽'
 const defaults = ['8000000','2000000','20','12']
 const keys = ['price','down','years','rate']
 const query = new URLSearchParams(location.search)
-const sharedRates = query.getAll('compare')
 const initial = keys.map((k,i)=>{
  const v=query.get(k)
  return v && (i===3?/^\d{1,3}(\.\d{1,2})?$/:/^\d{1,10}$/).test(v)?v:defaults[i]
@@ -55,7 +54,8 @@ function App(){
  const [dark,theme]=useState(()=>localStorage.theme==='dark')
  const [schedule,open]=useState(false)
  const [comparing,setComparing]=useState(false)
- const [rates,setRates]=useState(sharedRates.length===2&&sharedRates.every(validRate)?sharedRates:null)
+ const baseOffer={price:values[0],down:values[1],rate:values[3]}
+ const [offers,setOffers]=useState(()=>readOffers(query,baseOffer))
  const [link,share]=useState('')
  const [copied,copy]=useState(false)
  const dialog=useRef<HTMLDialogElement>(null)
@@ -114,7 +114,7 @@ function App(){
  function getLink(){
   const url=import.meta.env.MODE==='desktop' ? new URL('https://1tuz.github.io/SlaveCalculator/') : new URL(location.pathname,location.origin)
   keys.forEach((key,i)=>url.searchParams.set(key,key==='rate'?String(rate):values[i]))
-  if(rates?.every(validRate))rates.forEach(v=>url.searchParams.append('compare',String(+v)))
+  if(offers)writeOffers(url.searchParams,offers)
   url.searchParams.set('type',type)
   writeOptions(url.searchParams,options)
   share(url.href);copy(false);dialog.current?.showModal()
@@ -128,7 +128,7 @@ function App(){
  <main><h1>Ипотечный калькулятор</h1>
  <div className="grid">
  <section className="form panel">
- <div className="heading"><h2>Параметры кредита</h2><button className="reset" onClick={()=>{set(defaults);setRates(null);changeOptions(readOptions());choose('annuity');history.replaceState(null,'',location.pathname)}}><RotateCcw size={17}/>Сбросить</button></div>
+ <div className="heading"><h2>Параметры кредита</h2><button className="reset" onClick={()=>{set(defaults);setOffers(null);changeOptions(readOptions());choose('annuity');history.replaceState(null,'',location.pathname)}}><RotateCcw size={17}/>Сбросить</button></div>
  {field(0,'Стоимость недвижимости','₽')}
  {field(1,'Первоначальный взнос','₽')}
  {field(2,'Срок кредита',yearsLabel(years))}
@@ -171,9 +171,9 @@ function App(){
  <footer><Info size={16}/>Расчёт предварительный, без учёта страховки и комиссий банка.</footer>
  </main>
  {schedule&&result&&<Schedule rows={result.rows} onClose={()=>open(false)}/>}
- {comparing&&result&&plan&&<RateComparison debt={debt} months={months} type={type} plan={plan}
-   rate={rate} current={result} rates={rates??suggestedRates(rate)} change={setRates}
-   apply={v=>update(3,v)} onClose={()=>setComparing(false)}/>}
+ {comparing&&result&&plan&&<RateComparison base={baseOffer} months={months} type={type} plan={plan}
+   current={result} offers={offers??suggestedRates(rate).map(rate=>({...baseOffer,rate}))} change={setOffers}
+   apply={o=>set([o.price,o.down,values[2],String(+o.rate)])} onClose={()=>setComparing(false)}/>}
  <dialog className="link" ref={dialog} aria-label="Поделиться расчётом"><div className="heading"><h2>Поделиться расчётом</h2><button className="icon" aria-label="Закрыть" onClick={()=>dialog.current?.close()}><X/></button></div>
  <input readOnly aria-label="Ссылка на расчёт" value={link} onFocus={e=>e.target.select()}/>
  <button className="primary" onClick={async()=>{try{await navigator.clipboard.writeText(link);copy(true)}catch{dialog.current?.querySelector('input')?.select()}}}>{copied?'Ссылка скопирована':'Скопировать ссылку'}</button></dialog>

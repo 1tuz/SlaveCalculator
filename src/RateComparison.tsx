@@ -1,6 +1,6 @@
 import {useEffect, useRef} from 'react'
 import {X} from 'lucide-react'
-import {calculate, checkBudget, maxRate, validRate, type PaymentType, type Prepayment} from './mortgage'
+import {calculate, checkBudget, offerErrors, type Offer, type PaymentType, type Prepayment} from './mortgage'
 import './comparison.css'
 
 type Result = ReturnType<typeof calculate>
@@ -16,10 +16,10 @@ function Metrics({result}: {result: Result}) {
   </dl>
 }
 
-export default function RateComparison({debt, months, type, plan, rate, current, rates, change, apply, onClose}: {
-  debt: number; months: number; type: PaymentType; plan: Prepayment
-  rate: number; current: Result; rates: string[]; change: (values: string[]) => void
-  apply: (value: string) => void; onClose: () => void
+export default function RateComparison({base, months, type, plan, current, offers, change, apply, onClose}: {
+  base: Offer; months: number; type: PaymentType; plan: Prepayment
+  current: Result; offers: Offer[]; change: (values: Offer[]) => void
+  apply: (value: Offer) => void; onClose: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -27,24 +27,52 @@ export default function RateComparison({debt, months, type, plan, rate, current,
     if (node && !node.open) node.showModal()
   }, [])
 
-  function variant(value: string, index: number) {
-    const valid = validRate(value)
-    const budget = valid ? checkBudget(calculate(debt, +value, months, type, plan), plan) : null
+  function variant(offer: Offer, index: number) {
+    const errors = offerErrors(offer)
+    const error = errors.price || errors.down || errors.rate
+    const debt = +offer.price - +offer.down
+    const budget = error ? null : checkBudget(calculate(debt, +offer.rate, months, type, plan), plan)
     const result = budget?.result
     const saving = result ? current.interest - result.interest : 0
     const difference = result ? result.payment - current.payment : 0
-    const replace = (next: string) => change(rates.map((v, i) => i === index ? next : v))
+    const replace = (next: Offer) => change(offers.map((v, i) => i === index ? next : v))
+    const same = +offer.price === +base.price && +offer.down === +base.down && +offer.rate === +base.rate
     const id = 'variant-' + index
-    return <section className="rateVariant" key={id} aria-labelledby={id + '-label'}>
-      <div className="heading">
-        <label id={id + '-label'} htmlFor={id}>Ставка {index + 1}</label>
-        <div className="rateInput">
-          <input id={id} inputMode="decimal" autoComplete="off" value={value.replace('.', ',')}
-            aria-invalid={!valid} aria-describedby={result ? undefined : id + '-error'}
+    function field(key: keyof Offer | 'debt', label: string) {
+      const rate = key === 'rate'
+      const value = key === 'debt' ? (offer.price && debt >= 0 ? String(debt) : '') : offer[key]
+      return <label>{label}
+        <span className="rateInput">
+          <input inputMode={rate ? 'decimal' : 'numeric'} autoComplete="off"
+            aria-label={label + ', вариант ' + (index + 1)}
+            value={rate ? value.replace('.', ',') : value.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
+            aria-invalid={key === 'debt' ? debt <= 0 : !!errors[key]} aria-describedby={result ? undefined : id + '-error'}
             onFocus={e => e.currentTarget.select()}
-            onChange={e => replace(e.target.value.trim().replace(',', '.'))}/>
-          <span>%</span>
-        </div>
+            onChange={e => {
+              const el = e.currentTarget
+              const raw = el.value.replace(/\s/g, '').replace(',', '.')
+              if (!rate && !/^\d{0,10}$/.test(raw)) return
+              const rest = el.value.slice(el.selectionStart ?? 0).replace(/\s/g, '').length
+              replace(key === 'debt'
+                ? {...offer, price: raw ? String(+raw + +offer.down) : ''}
+                : {...offer, [key]: raw})
+              if (!rate) requestAnimationFrame(() => {
+                let pos = el.value.length, left = rest
+                while (left && pos > 0) if (!/\s/.test(el.value[--pos])) left--
+                el.setSelectionRange(pos, pos)
+              })
+            }}/>
+          <span>{rate ? '%' : '₽'}</span>
+        </span>
+      </label>
+    }
+    return <section className="rateVariant" key={id} aria-labelledby={id + '-label'}>
+      <div className="offerInputs">
+        <h3 id={id + '-label'}>Вариант {index + 1}</h3>
+        {field('rate', 'Ставка')}
+        {field('price', 'Стоимость жилья')}
+        {field('down', 'Первый взнос')}
+        {field('debt', 'Сумма кредита')}
       </div>
       {result ? <>
         <div className="rateDelta" aria-live="polite" aria-atomic="true">
@@ -56,13 +84,13 @@ export default function RateComparison({debt, months, type, plan, rate, current,
         <Metrics result={result}/>
       </> : <p role="alert" id={id + '-error'}>
         {budget ? `На ${budget.payment?.month}-й месяц нужно минимум ${money(budget.scheduled)}. Увеличьте сумму «Всего в месяц».`
-          : `Введите ставку от 0 до ${maxRate} % с точностью до двух знаков после запятой.`}
+          : error}
       </p>}
-      <button className="compareButton" disabled={!result || +value === rate} onClick={() => {
-        replace(String(rate))
-        apply(String(+value))
+      <button className="compareButton" disabled={!result || same} onClick={() => {
+        replace(base)
+        apply(offer)
         dialog.current?.close()
-      }}>{!valid ? 'Применить ставку' : +value === rate ? 'Текущая ставка' : `Применить ${fmt.format(+value)}\u00a0%`}</button>
+      }}>{same && result ? 'Текущий вариант' : 'Применить вариант ' + (index + 1)}</button>
     </section>
   }
 
@@ -71,12 +99,14 @@ export default function RateComparison({debt, months, type, plan, rate, current,
       <h2 id="comparison-title">Сравнение ставок</h2>
       <button className="icon" aria-label="Закрыть сравнение" onClick={() => dialog.current?.close()}><X/></button>
     </div>
-    <p>Кредит {fmt.format(debt)} ₽ · {type === 'annuity' ? 'Аннуитетные' : 'Дифференцированные'} платежи
+    <p>{months} мес. · {type === 'annuity' ? 'Аннуитетные' : 'Дифференцированные'} платежи
       {(plan.once || plan.monthly) && ' · С досрочным погашением'}</p>
     <section className="currentRate">
-      <h3>Текущая ставка {fmt.format(rate)} %</h3>
+      <h3>Текущая ставка {fmt.format(+base.rate)} %</h3>
+      <p>Жильё {fmt.format(+base.price)} ₽ · Взнос {fmt.format(+base.down)} ₽ · Кредит {fmt.format(+base.price - +base.down)} ₽</p>
       <Metrics result={current}/>
     </section>
-    <div className="rateVariants">{rates.map(variant)}</div>
+    <p className="loanHint">При изменении суммы кредита стоимость жилья пересчитается с учётом взноса.</p>
+    <div className="rateVariants">{offers.map(variant)}</div>
   </dialog>
 }

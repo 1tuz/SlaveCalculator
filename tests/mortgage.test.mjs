@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculate, checkBudget, suggestedRates, validRate } from '../src/mortgage.ts';
+import { calculate, checkBudget, offerErrors, readOffers, writeOffers, suggestedRates, validRate } from '../src/mortgage.ts';
 
 test('comparison starts with two distinct rates within the input limits', () => {
   assert.deepEqual(suggestedRates(0), ['1', '2']);
@@ -168,4 +168,23 @@ test('same total monthly budget from month one gives identical interest across t
     assert.equal(r.rows.length,41);
     assert.equal(r.interest,1149020.40);
   }
+});
+
+test('shared offers retain independent prices and down payments at the same rate', () => {
+  const base = {price: '8000000', down: '2000000', rate: '12'};
+  const offers = [base, {price: '7000000', down: '1500000', rate: '12'}];
+  const query = new URLSearchParams();
+  writeOffers(query, offers);
+  assert.deepEqual(readOffers(query, base), offers);
+  assert.deepEqual(readOffers(new URLSearchParams('compare=0&compare=11.25'), base),
+    [{...base, rate: '0'}, {...base, rate: '11.25'}]);
+  query.set('down1', '7000000');
+  assert.equal(readOffers(query, base), null);
+});
+
+test('comparison requires positive debt and respects the calculator price limits', () => {
+  const base = {price: '100000', down: '0', rate: '0'};
+  assert.ok(!Object.values(offerErrors(base)).some(Boolean));
+  for (const price of ['99999', '50000001', '', '1e6']) assert.ok(offerErrors({...base, price}).price);
+  for (const down of ['-1', '100000', '100001', '']) assert.ok(offerErrors({...base, down}).down);
 });

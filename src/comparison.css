@@ -41,17 +41,22 @@
   gap: 16px;
   border: 1px solid var(--line);
 }
-.rateVariant label {color: var(--ink); font-size: 1rem; font-weight: 750}
+.currentRate h3, .offerInputs h3 {margin: 0}
+.currentRate p {margin: 4px 0 10px; font-size: .8125rem; color: var(--muted)}
+.comparison .loanHint {font-size: .8125rem; margin-bottom: 12px}
+.offerInputs {display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr))}
+.offerInputs h3 {grid-column: 1/-1}
+.offerInputs label {font-size: .8125rem; display: flex; flex-direction: column; justify-content: end; gap: 4px}
 .rateInput {
   display: flex;
   align-items: center;
   border-radius: 14px;
   background: var(--field);
-  padding: 0 14px;
+  padding: 0 8px;
   gap: 6px;
   color: var(--muted);
 }
-.rateInput input {width: 6ch; min-height: 48px; outline: none; color: var(--ink); font-size: 1.25rem; font-weight: 750}
+.rateInput input {width: 100%; min-height: 44px; outline: none; color: var(--ink); font-size: 1rem; font-weight: 750}
 .rateInput:focus-within {outline: 2px solid var(--action); outline-offset: 3px}
 .rateInput:has([aria-invalid=true]) {box-shadow: 0 0 0 2px var(--error)}
 .rateDelta {color: var(--muted); font-size: .875rem}
@@ -85,9 +90,9 @@
     .rateVariant .compareButton {grid-row: 4}
     .rateVariant [role=alert] {grid-row: 2 / 4}
   }
-  .rateVariant .heading {flex-direction: column; align-items: stretch; gap: 6px}
-  .rateInput {padding: 0 10px}
-  .rateInput input {flex: 1; width: 100%}
+  .offerInputs {grid-template-columns: minmax(0,1fr)}
+  .offerInputs label {font-size: .75rem}
+  .rateInput {padding: 0 6px; gap: 2px}
   .rateDelta, .rateMetrics {font-size: .8125rem; line-height: 1.3}
   .rateDelta span {display: block; min-height: 2.6em; text-wrap: balance}
   .rateDelta strong {font-size: 1.0625rem; margin-block: 4px}
@@ -102,4 +107,12 @@
 @media (max-width: 21rem) {
   .currentRate .rateMetrics {grid-template-columns: 1fr}
   .currentRate .rateMetrics div {display: flex; flex-wrap: wrap; justify-content: space-between}
+}
+
+@media (min-width: 46.01rem) {
+  .comparison {width: min(870px, 96vw); padding: 18px 22px}
+  .comparison > p {margin-bottom: 10px}
+  .currentRate, .rateVariant {padding: 14px}
+  .rateVariant {gap: 12px}
+  .rateMetrics {gap: 6px}
 }
