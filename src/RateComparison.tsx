@@ -100,7 +100,10 @@ export default function RateComparison({base, months, type, plan, current, offer
       <button className="icon" aria-label="Закрыть сравнение" onClick={() => dialog.current?.close()}><X/></button>
     </div>
     <p>{months} мес. · {type === 'annuity' ? 'Аннуитетные' : 'Дифференцированные'} платежи
-      {(plan.once || plan.monthly) && ' · С досрочным погашением'}</p>
+      {plan.once && <> · Разово {fmt.format(plan.once.amount)} ₽ в {plan.once.month}-й месяц</>}
+      {plan.monthly && <> · С {plan.monthly.month}-го месяца {fmt.format(plan.monthly.amount)} ₽ {plan.monthly.includesScheduled ? 'всего в месяц' : 'сверх платежа'}</>}
+      {(plan.once || plan.monthly) && <> · {plan.strategy === 'term' ? 'Сокращение срока' : 'Снижение платежа'} для всех вариантов</>}
+    </p>
     <section className="currentRate">
       <h3>Текущая ставка {fmt.format(+base.rate)} %</h3>
       <p>Жильё {fmt.format(+base.price)} ₽ · Взнос {fmt.format(+base.down)} ₽ · Кредит {fmt.format(+base.price - +base.down)} ₽</p>

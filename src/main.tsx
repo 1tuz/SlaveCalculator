@@ -53,7 +53,7 @@ function App(){
  const [type,choose]=useState<PaymentType>(query.get('type')==='differentiated'?'differentiated':'annuity')
  const [dark,theme]=useState(()=>localStorage.theme==='dark')
  const [schedule,open]=useState(false)
- const [comparing,setComparing]=useState(false)
+ const [comparing,setComparing]=useState(query.get('view')==='compare')
  const baseOffer={price:values[0],down:values[1],rate:values[3]}
  const [offers,setOffers]=useState(()=>readOffers(query,baseOffer))
  const [link,share]=useState('')
@@ -114,7 +114,10 @@ function App(){
  function getLink(){
   const url=import.meta.env.MODE==='desktop' ? new URL('https://1tuz.github.io/SlaveCalculator/') : new URL(location.pathname,location.origin)
   keys.forEach((key,i)=>url.searchParams.set(key,key==='rate'?String(rate):values[i]))
-  if(offers)writeOffers(url.searchParams,offers)
+  if(offers){
+    writeOffers(url.searchParams,offers)
+    if(url.searchParams.has('compare'))url.searchParams.set('view','compare')
+  }
   url.searchParams.set('type',type)
   writeOptions(url.searchParams,options)
   share(url.href);copy(false);dialog.current?.showModal()
