@@ -121,11 +121,11 @@ function App(){
  }
  const annuity=type==='annuity'
  return <div className="app" data-dark={dark}>
- <header><div className="brand"><img src={import.meta.env.BASE_URL + "logo.svg"} alt="" width="36"/>Дометрика</div>
+ <header><h1 className="brand"><img src={import.meta.env.BASE_URL + "logo.svg"} alt="" width="36"/>Ипотечный калькулятор</h1>
  <a className="icon github" href="https://github.com/1tuz/SlaveCalculator" target="_blank" rel="noopener noreferrer" aria-label="Проект на GitHub" title="Открыть проект на GitHub"/>
  <button className="icon" aria-label={dark?'Светлая тема':'Тёмная тема'} onClick={()=>{localStorage.theme=dark?'light':'dark';theme(!dark)}}>{dark?<Sun/>:<Moon/>}</button>
  <button className="share" aria-label="Поделиться" disabled={!result} onClick={getLink}><Share2 size={18}/><span>Поделиться</span></button></header>
- <main><h1>Ипотечный калькулятор</h1>
+ <main>
  <div className="grid">
  <section className="form panel">
  <div className="heading"><h2>Параметры кредита</h2><button className="reset" onClick={()=>{set(defaults);setOffers(null);changeOptions(readOptions());choose('annuity');history.replaceState(null,'',location.pathname)}}><RotateCcw size={17}/>Сбросить</button></div>
