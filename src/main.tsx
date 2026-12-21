@@ -1,8 +1,9 @@
 import {useState, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Moon,Sun,Share2,RotateCcw,CalendarDays,Check,Info,ChartPie,X} from 'lucide-react'
+import {Moon,Sun,Share2,RotateCcw,CalendarDays,Check,Info,ChartPie,X,ArrowLeftRight} from 'lucide-react'
 import '@fontsource-variable/manrope'
-import {calculate, type PaymentType} from './mortgage'
+import {calculate, checkBudget, maxRate, suggestedRates, validRate, type PaymentType} from './mortgage'
+import RateComparison from './RateComparison'
 import {Prepayments, Savings, getPlan, readOptions, writeOptions} from './Prepayments'
 import Schedule from './Schedule'
 import './style.css'
@@ -12,6 +13,7 @@ const rub = (n:number)=>fmt.format(Math.round(n))+' ₽'
 const defaults = ['8000000','2000000','20','12']
 const keys = ['price','down','years','rate']
 const query = new URLSearchParams(location.search)
+const sharedRates = query.getAll('compare')
 const initial = keys.map((k,i)=>{
  const v=query.get(k)
  return v && (i===3?/^\d{1,3}(\.\d{1,2})?$/:/^\d{1,10}$/).test(v)?v:defaults[i]
@@ -52,11 +54,13 @@ function App(){
  const [type,choose]=useState<PaymentType>(query.get('type')==='differentiated'?'differentiated':'annuity')
  const [dark,theme]=useState(()=>localStorage.theme==='dark')
  const [schedule,open]=useState(false)
+ const [comparing,setComparing]=useState(false)
+ const [rates,setRates]=useState(sharedRates.length===2&&sharedRates.every(validRate)?sharedRates:null)
  const [link,share]=useState('')
  const [copied,copy]=useState(false)
  const dialog=useRef<HTMLDialogElement>(null)
  const [price,down,years,rate]=values.map(Number)
- const limits=[[100000,50000000,50000],[0,Math.max(0,Math.min(price||0,50000000)-1),10000],[1,30,1],[0,35,0.1]]
+ const limits=[[100000,50000000,50000],[0,Math.max(0,Math.min(price||0,50000000)-1),10000],[1,30,1],[0,maxRate,0.1]]
  const errors=values.map((v,i)=>{
    const [min,max]=limits[i]
    if(!v || !((i===3?/^\d+([.]\d{0,2})?$/:/^\d+$/).test(v))) return 'Введите число'
@@ -70,8 +74,8 @@ function App(){
  const plan=getPlan(options,months)
  const base=errors.some(Boolean)?null:calculate(debt,rate,months,type)
  const projected=base&&plan?(active?calculate(debt,rate,months,type,plan):base):null
- const payment=plan?.monthly ? projected?.rows[plan.monthly.month-1] : undefined
- const result=payment&&plan?.monthly?.includesScheduled&&Math.round((payment.payment-payment.extra)*100)>plan.monthly.amount*100?null:projected
+ const budget=projected&&plan?checkBudget(projected,plan):null
+ const result=budget?.result
  function update(i:number,v:string){set(values.map((old,j)=>j===i?v:old))}
  function field(i:number,label:string,unit:string){
    const [min,max,step]=limits[i]
@@ -109,7 +113,8 @@ function App(){
  }
  function getLink(){
   const url=import.meta.env.MODE==='desktop' ? new URL('https://1tuz.github.io/SlaveCalculator/') : new URL(location.pathname,location.origin)
-  keys.forEach((key,i)=>url.searchParams.set(key,values[i]))
+  keys.forEach((key,i)=>url.searchParams.set(key,key==='rate'?String(rate):values[i]))
+  if(rates?.every(validRate))rates.forEach(v=>url.searchParams.append('compare',String(+v)))
   url.searchParams.set('type',type)
   writeOptions(url.searchParams,options)
   share(url.href);copy(false);dialog.current?.showModal()
@@ -123,7 +128,7 @@ function App(){
  <main><h1>Ипотечный калькулятор</h1>
  <div className="grid">
  <section className="form panel">
- <div className="heading"><h2>Параметры кредита</h2><button className="reset" onClick={()=>{set(defaults);changeOptions(readOptions());choose('annuity');history.replaceState(null,'',location.pathname)}}><RotateCcw size={17}/>Сбросить</button></div>
+ <div className="heading"><h2>Параметры кредита</h2><button className="reset" onClick={()=>{set(defaults);setRates(null);changeOptions(readOptions());choose('annuity');history.replaceState(null,'',location.pathname)}}><RotateCcw size={17}/>Сбросить</button></div>
  {field(0,'Стоимость недвижимости','₽')}
  {field(1,'Первоначальный взнос','₽')}
  {field(2,'Срок кредита',yearsLabel(years))}
@@ -140,7 +145,7 @@ function App(){
    </div>
  </div>)}
  </div></div>
- <Prepayments options={options} change={changeOptions} months={months} payment={payment}/>
+ <Prepayments options={options} change={changeOptions} months={months} budget={budget}/>
  </section>
  <div className="results">
  <section className={annuity?'hero':'hero diff'} aria-live="polite">
@@ -158,11 +163,17 @@ function App(){
  <div><i/>Переплата по процентам<b>{result?rub(result.interest):'—'}</b></div>
  </div></div>
  <div className="total">Всего к выплате<b>{result?rub(result.total):'—'}</b></div>
- <button className="primary" disabled={!result} onClick={()=>open(true)}><CalendarDays size={21}/>График платежей</button>
+ <div className="resultActions">
+ <button className="primary" disabled={!result} onClick={()=>open(true)}><CalendarDays size={19}/>График платежей</button>
+ <button className="compareButton" aria-haspopup="dialog" disabled={!result} onClick={()=>setComparing(true)}><ArrowLeftRight size={19}/>Сравнить ставки</button>
+ </div>
  </section></div></div>
  <footer><Info size={16}/>Расчёт предварительный, без учёта страховки и комиссий банка.</footer>
  </main>
  {schedule&&result&&<Schedule rows={result.rows} onClose={()=>open(false)}/>}
+ {comparing&&result&&plan&&<RateComparison debt={debt} months={months} type={type} plan={plan}
+   rate={rate} current={result} rates={rates??suggestedRates(rate)} change={setRates}
+   apply={v=>update(3,v)} onClose={()=>setComparing(false)}/>}
  <dialog className="link" ref={dialog} aria-label="Поделиться расчётом"><div className="heading"><h2>Поделиться расчётом</h2><button className="icon" aria-label="Закрыть" onClick={()=>dialog.current?.close()}><X/></button></div>
  <input readOnly aria-label="Ссылка на расчёт" value={link} onFocus={e=>e.target.select()}/>
  <button className="primary" onClick={async()=>{try{await navigator.clipboard.writeText(link);copy(true)}catch{dialog.current?.querySelector('input')?.select()}}}>{copied?'Ссылка скопирована':'Скопировать ссылку'}</button></dialog>

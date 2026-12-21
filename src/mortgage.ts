@@ -67,3 +67,22 @@ export function calculate(principal: number, rate: number, months: number, type:
   }
   return { payment: rows[0].payment, lastPayment: rows[rows.length - 1].payment, total: total / 100, interest: interestTotal / 100, rows };
 }
+
+// Check the first budgeted month after any earlier one-off payment and recast.
+export function checkBudget(projection: ReturnType<typeof calculate>, plan: Prepayment) {
+  const payment = plan.monthly && projection.rows[plan.monthly.month - 1];
+  const scheduled = payment ? Math.round((payment.payment - payment.extra) * 100) / 100 : 0;
+  const insufficient = !!plan.monthly?.includesScheduled && plan.monthly.amount < scheduled;
+  return { payment, scheduled, result: insufficient ? null : projection };
+}
+
+export const maxRate = 35;
+
+export function validRate(value: string) {
+  return /^\d{1,3}(\.\d{0,2})?$/.test(value) && Number(value) <= maxRate;
+}
+
+export function suggestedRates(rate: number) {
+  const offsets = rate < 1 ? [1, 2] : rate > maxRate - 1 ? [-2, -1] : [-1, 1];
+  return offsets.map(delta => String(Math.round((rate + delta) * 100) / 100));
+}

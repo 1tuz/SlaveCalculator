@@ -1,5 +1,5 @@
 import {Check, Plus} from 'lucide-react'
-import type {Prepayment, PaymentRow} from './mortgage'
+import type {Prepayment, PaymentRow, checkBudget} from './mortgage'
 
 const kinds = ['once', 'monthly'] as const
 const labels = {once: 'Разово', monthly: 'Ежемесячно'}
@@ -51,15 +51,14 @@ export function getPlan(options: Options, months: number) {
   return plan
 }
 
-export function Prepayments({options, change, months, payment}: {
-  payment?: PaymentRow; options: Options; change: (value: Options) => void; months: number
+export function Prepayments({options, change, months, budget}: {
+  budget: ReturnType<typeof checkBudget> | null; options: Options; change: (value: Options) => void; months: number
 }) {
   function update(key: Kind, patch: Partial<Entry>) {
     change({...options, [key]: {...options[key], ...patch}})
   }
   const enabled = kinds.filter(k => options[k].enabled)
-  const scheduled = payment ? Math.round((payment.payment - payment.extra)*100)/100 : 0
-  const insufficient = options.budget && +options.monthly.amount < scheduled
+  const {payment, scheduled = 0, result} = budget ?? {}
   return <section className="early">
     <h3>Досрочное погашение</h3>
     <div className="choices" role="group" aria-label="Досрочное погашение">
@@ -106,7 +105,7 @@ export function Prepayments({options, change, months, payment}: {
             {strategy === 'term' ? 'Срок' : 'Платёж'}
           </button>)}
       </div>
-      {payment && insufficient
+      {payment && !result
         ? <p role="alert">Сумма меньше планового платежа за {payment.month}-й месяц ({money(scheduled)}). Увеличьте её.</p>
         : payment
           ? <p>{payment.month}-й мес. · Плановый {money(scheduled)} + досрочно {money(payment.extra)} = {money(payment.payment)}</p>

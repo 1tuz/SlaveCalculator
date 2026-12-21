@@ -1,6 +1,42 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculate } from '../src/mortgage.ts';
+import { calculate, checkBudget, suggestedRates, validRate } from '../src/mortgage.ts';
+
+test('comparison starts with two distinct rates within the input limits', () => {
+  assert.deepEqual(suggestedRates(0), ['1', '2']);
+  assert.deepEqual(suggestedRates(12.15), ['11.15', '13.15']);
+  assert.deepEqual(suggestedRates(35), ['33', '34']);
+  for (const value of ['0', '0.01', '12.', '34.99', '35.00']) assert.ok(validRate(value));
+  for (const value of ['', '.', '-1', '1e1', '12.001', '35.01', 'NaN']) assert.ok(!validRate(value));
+});
+
+test('each rate uses the same monthly budget and checks its own minimum payment', () => {
+  const plan = {strategy: 'term', monthly: {month: 1, amount: 70000, includesScheduled: true}};
+  const atRate = rate => checkBudget(calculate(6000000, rate, 240, 'annuity', plan), plan);
+  const lower = atRate(11).result;
+  const current = atRate(12).result;
+  assert.equal(lower.payment, current.payment);
+  assert.equal(lower.rows.length, 169);
+  assert.equal(current.rows.length, 196);
+  assert.equal(cents(current.interest) - cents(lower.interest), 187217100);
+  assert.equal(atRate(13).scheduled, 70294.54);
+  assert.equal(atRate(13).result, null);
+});
+
+test('the budget check respects earlier recasts, early payoff and extra-only contributions', () => {
+  const plan = {strategy: 'payment', once: {month: 1, amount: 55000},
+    monthly: {month: 2, amount: 5000, includesScheduled: true}};
+  const run = () => checkBudget(calculate(120000, 0, 12, 'differentiated', plan), plan);
+  assert.equal(run().scheduled, 5000);
+  assert.ok(run().result);
+  plan.monthly.amount = 4999;
+  assert.equal(run().result, null);
+  plan.monthly.includesScheduled = false;
+  assert.ok(run().result);
+  plan.monthly.includesScheduled = true;
+  plan.once.amount = 120000;
+  assert.equal(run().result.rows.length, 1);
+});
 
 const cents = n => Math.round(n * 100);
 function check(result, principal, months) {
