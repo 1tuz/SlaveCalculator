@@ -2,7 +2,7 @@ import {useState, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Moon,Sun,Share2,RotateCcw,CalendarDays,Check,Info,ChartPie,X,ArrowLeftRight} from 'lucide-react'
 import '@fontsource-variable/manrope'
-import {calculate, checkBudget, maxRate, suggestedRates, readOffers, writeOffers, type PaymentType} from './mortgage'
+import {calculate, checkBudget, maxRate, suggestedRate, readOffers, writeOffers, type PaymentType} from './mortgage'
 import RateComparison from './RateComparison'
 import {Prepayments, Savings, getPlan, readOptions, writeOptions} from './Prepayments'
 import Schedule from './Schedule'
@@ -168,14 +168,14 @@ function App(){
  <div className="total">Всего к выплате<b>{result?rub(result.total):'—'}</b></div>
  <div className="resultActions">
  <button className="primary" disabled={!result} onClick={()=>open(true)}><CalendarDays size={19}/>График платежей</button>
- <button className="compareButton" aria-haspopup="dialog" disabled={!result} onClick={()=>setComparing(true)}><ArrowLeftRight size={19}/>Сравнить ставки</button>
+ <button className="compareButton" aria-haspopup="dialog" disabled={!result} onClick={()=>setComparing(true)}><ArrowLeftRight size={19}/>Сравнить условия</button>
  </div>
  </section></div></div>
  <footer><Info size={16}/>Расчёт предварительный, без учёта страховки и комиссий банка.</footer>
  </main>
  {schedule&&result&&<Schedule rows={result.rows} onClose={()=>open(false)}/>}
  {comparing&&result&&plan&&<RateComparison base={baseOffer} months={months} type={type} plan={plan}
-   current={result} offers={offers??suggestedRates(rate).map(rate=>({...baseOffer,rate}))} change={setOffers}
+   offers={offers??[{...baseOffer,rate:suggestedRate(rate)}]} change={setOffers}
    apply={o=>set([o.price,o.down,values[2],String(+o.rate)])} onClose={()=>setComparing(false)}/>}
  <dialog className="link" ref={dialog} aria-label="Поделиться расчётом"><div className="heading"><h2>Поделиться расчётом</h2><button className="icon" aria-label="Закрыть" onClick={()=>dialog.current?.close()}><X/></button></div>
  <input readOnly aria-label="Ссылка на расчёт" value={link} onFocus={e=>e.target.select()}/>

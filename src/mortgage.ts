@@ -82,9 +82,8 @@ export function validRate(value: string) {
   return /^\d{1,3}(\.\d{0,2})?$/.test(value) && Number(value) <= maxRate;
 }
 
-export function suggestedRates(rate: number) {
-  const offsets = rate < 1 ? [1, 2] : rate > maxRate - 1 ? [-2, -1] : [-1, 1];
-  return offsets.map(delta => String(Math.round((rate + delta) * 100) / 100));
+export function suggestedRate(rate: number) {
+  return String(Math.round((rate < 1 ? rate + 1 : rate - 1) * 100) / 100);
 }
 
 export type Offer = {price: string; down: string; rate: string};
@@ -101,7 +100,7 @@ export function offerErrors({price, down, rate}: Offer) {
 
 export function readOffers(query: URLSearchParams, base: Offer) {
   const rates = query.getAll('compare');
-  if (rates.length !== 2) return null;
+  if (rates.length < 1 || rates.length > 2) return null;
   const offers = rates.map((rate, i) => ({
     rate, price: query.get('price' + i) ?? base.price, down: query.get('down' + i) ?? base.down
   }));

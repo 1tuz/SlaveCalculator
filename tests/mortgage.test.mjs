@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculate, checkBudget, offerErrors, readOffers, writeOffers, suggestedRates, validRate } from '../src/mortgage.ts';
+import { calculate, checkBudget, offerErrors, readOffers, writeOffers, suggestedRate, validRate } from '../src/mortgage.ts';
 
-test('comparison starts with two distinct rates within the input limits', () => {
-  assert.deepEqual(suggestedRates(0), ['1', '2']);
-  assert.deepEqual(suggestedRates(12.15), ['11.15', '13.15']);
-  assert.deepEqual(suggestedRates(35), ['33', '34']);
+test('comparison starts with a distinct alternative within the input limits', () => {
+  assert.deepEqual(suggestedRate(0), '1');
+  assert.deepEqual(suggestedRate(12.15), '11.15');
+  assert.deepEqual(suggestedRate(35), '34');
   for (const value of ['0', '0.01', '12.', '34.99', '35.00']) assert.ok(validRate(value));
   for (const value of ['', '.', '-1', '1e1', '12.001', '35.01', 'NaN']) assert.ok(!validRate(value));
 });
@@ -173,6 +173,9 @@ test('same total monthly budget from month one gives identical interest across t
 test('shared offers retain independent prices and down payments at the same rate', () => {
   const base = {price: '8000000', down: '2000000', rate: '12'};
   const offers = [base, {price: '7000000', down: '1500000', rate: '12'}];
+  const single = new URLSearchParams();
+  writeOffers(single, [offers[1]]);
+  assert.deepEqual(readOffers(single, base), [offers[1]]);
   const query = new URLSearchParams();
   writeOffers(query, offers);
   assert.deepEqual(readOffers(query, base), offers);
