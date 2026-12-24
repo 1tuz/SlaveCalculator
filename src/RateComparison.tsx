@@ -7,9 +7,12 @@ type Result = ReturnType<typeof calculate>
 const fmt = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2})
 const money = new Intl.NumberFormat('ru-RU', {style: 'currency', currency: 'RUB'}).format
 
-function Metrics({result}: {result: Result}) {
+function Metrics({result, type}: {result: Result; type: PaymentType}) {
+  const first = result.rows[0]
   return <dl className="rateMetrics">
-    <div><dt>Первый платёж</dt><dd>{money(result.payment)}</dd></div>
+    <div><dt>{type === 'annuity' ? 'Обязательный ежемесячный платёж' : 'Обязательный платёж за 1-й месяц'}</dt>
+      <dd>{money(first.payment - first.extra)}</dd></div>
+    <div><dt>Первый платёж{first.extra > 0 && ' с досрочным погашением'}</dt><dd>{money(result.payment)}</dd></div>
     <div><dt>Проценты</dt><dd>{money(result.interest)}</dd></div>
     <div><dt>Всего к выплате</dt><dd>{money(result.total)}</dd></div>
     <div><dt>До погашения</dt><dd>{result.rows.length} мес.</dd></div>
@@ -83,7 +86,7 @@ export default function RateComparison({base, months, type, plan, offers, change
         {field('down', 'Первый взнос')}
         {field('debt', 'Сумма кредита')}
       </div>
-      {result ? <Metrics result={result}/> : <p role="alert" id={id + '-error'}>
+      {result ? <Metrics result={result} type={type}/> : <p role="alert" id={id + '-error'}>
         {budget ? `На ${budget.payment?.month}-й месяц нужно минимум ${money(budget.scheduled)}. Увеличьте сумму «Всего в месяц».`
           : error}
       </p>}
